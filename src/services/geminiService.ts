@@ -15,9 +15,9 @@ export class GeminiError extends Error {
     }
 }
 
-const handleGeminiError = (error: any): never => {
+const mapToGeminiError = (error: unknown): never => {
     console.error("Gemini API Error:", error);
-    const msg = error.toString().toLowerCase();
+    const msg = String(error).toLowerCase();
 
     if (msg.includes('429') || msg.includes('quota') || msg.includes('too many requests')) {
         throw new GeminiError("Gemini API Quota Exceeded. Please try again later or use a different API Key.", true);
