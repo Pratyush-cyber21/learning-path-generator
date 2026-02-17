@@ -1,0 +1,47 @@
+@import "tailwindcss";
+
+@theme {
+  --color-cyber-black: #0a0a0f;
+  --color-cyber-dark: #12121a;
+  --color-cyber-gray: #1e1e2e;
+  --color-cyber-text: #e0e0e0;
+  --color-cyber-muted: #8f9fa9;
+
+  --color-neon-blue: #00f3ff;
+  --color-neon-pink: #ff00ff;
+  --color-neon-green: #0aff00;
+  --color-neon-purple: #bc13fe;
+
+  --font-sans: "Inter", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+
+  --shadow-neon-blue: 0 0 10px rgba(0, 243, 255, 0.5), 0 0 20px rgba(0, 243, 255, 0.3);
+  --shadow-neon-pink: 0 0 10px rgba(255, 0, 255, 0.5), 0 0 20px rgba(255, 0, 255, 0.3);
+}
+
+@layer base {
+  body {
+    @apply bg-cyber-black text-cyber-text font-sans antialiased;
+  }
+
+  /* Custom Scrollbar for Cyber feel */
+  ::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-cyber-dark;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-cyber-gray rounded-full border-2 border-cyber-dark;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-neon-blue/50;
+  }
+}
+
+.glass-panel {
+  @apply bg-cyber-gray/30 backdrop-blur-md border border-white/10 rounded-xl shadow-lg;
+}
