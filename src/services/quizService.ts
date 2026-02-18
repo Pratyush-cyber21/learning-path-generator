@@ -1,45 +1,81 @@
-import { GoogleGenerativeAI } from "@google/generative-ai";
+const MODEL_NAME = "gemini-2.5-flash";
 
 const getApiKey = () => {
-    return import.meta.env.VITE_GEMINI_API_KEY || localStorage.getItem('GEMINI_API_KEY') || '';
+    const key = import.meta.env.VITE_GEMINI_API_KEY as string | undefined;
+    if (key && key.trim() !== '') return key.trim();
+    return localStorage.getItem('GEMINI_API_KEY') ?? '';
 };
 
 export interface QuizQuestion {
-    q: string; // Question
-    o: string[]; // Options
-    a: number; // Answer Index
+    q: string;
+    o: string[];
+    a: number;
 }
 
-export const generateQuiz = async (dayContent: string): Promise<QuizQuestion[]> => {
-    const apiKey = getApiKey();
-    if (!apiKey) throw new Error("Missing Gemini API Key");
+async function callGeminiAPI(prompt: string, apiKey: string): Promise<string> {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent?key=${apiKey}`;
 
-    const genAI = new GoogleGenerativeAI(apiKey);
-    const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
+    const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }]
+        })
+    });
+
+    if (!response.ok) {
+        throw new Error(`API Error: ${response.status}`);
+    }
+
+    const data = await response.json();
+    const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+
+    if (!text) throw new Error('No response');
+
+    return text;
+}
+
+export const generateQuiz = async (dayTopic: string): Promise<QuizQuestion[]> => {
+    const apiKey = getApiKey();
+    if (!apiKey) {
+        throw new Error("Missing API Key");
+    }
 
     const prompt = `
-        Generate a "Stop-Gap" Quiz for the following learning content: "${dayContent}".
-        
-        Create 3 Multiple Choice Questions that test understanding of this specific topic.
-        
-        Return ONLY valid JSON in this STRICT compact format:
-        [
-            {
-                "q": "Question text...",
-                "o": ["Option A", "Option B", "Option C", "Option D"],
-                "a": 0 // 0-3 index of correct answer
-            }
-        ]
-    `;
+Generate quiz for: "${dayTopic}"
+
+Create 3 MCQ questions.
+
+Return ONLY JSON:
+
+[
+  {
+    "q": "Question?",
+    "o": ["A", "B", "C", "D"],
+    "a": 0
+  }
+]
+
+No markdown.
+`;
 
     try {
-        const result = await model.generateContent(prompt);
-        const response = await result.response;
-        const text = response.text();
-        const jsonStr = text.replace(/```json/g, '').replace(/```/g, '').trim();
-        return JSON.parse(jsonStr) as QuizQuestion[];
+        const text = await callGeminiAPI(prompt, apiKey);
+
+        const jsonStr = text
+            .replace(/^```json\s*/i, '')
+            .replace(/^```\s*/i, '')
+            .replace(/```\s*$/i, '')
+            .trim();
+
+        const questions = JSON.parse(jsonStr) as QuizQuestion[];
+
+        if (!Array.isArray(questions)) {
+            throw new Error("Invalid format");
+        }
+
+        return questions;
     } catch (error) {
-        console.error("Quiz Generation Error:", error);
         throw error;
     }
 };
